@@ -21,3 +21,17 @@ jobs:
       - run: python -m pytest -q
       - name: Audit chain of the committed seed DB
         run: python -m srotaai.audit srotaai_seed.db
+
+  rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-rag.txt
+      - run: pip install -r requirements-dev.txt -r requirements-rag.txt
+      - run: python -m pytest -q tests/test_rag.py
+        env:
+          SROTAAI_EMBEDDINGS: hashing

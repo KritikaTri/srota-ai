@@ -623,6 +623,31 @@ def project_delete(pid: str):
 
 
 # ---------------------------------------------------------------------------
+_RAG_SERVICES: dict = {}
+
+
+def _rag_service():
+    """Lazy: the RAG extras (langchain, chroma) are optional."""
+    from srotaai.rag.service import RagService  # ImportError if extras missing
+    key = str(DB_PATH)
+    if key not in _RAG_SERVICES:
+        _RAG_SERVICES[key] = RagService(DB_PATH)
+    return _RAG_SERVICES[key]
+
+
+@app.get("/api/ask", response_class=JSONResponse)
+def api_ask(q: str = "", k: int = 5):
+    """Grounded Q&A over ingested reports (LangChain + Chroma). Optional extra."""
+    if not q.strip():
+        return JSONResponse({"error": "q is required"}, status_code=400)
+    try:
+        svc = _rag_service()
+    except ImportError:
+        return JSONResponse({"error": "RAG extras not installed: pip install -r requirements-rag.txt"},
+                            status_code=503)
+    return svc.ask(q, k=max(1, min(k, 10)))
+
+
 @app.get("/healthz", response_class=JSONResponse)
 def healthz():
     return {"ok": True}
