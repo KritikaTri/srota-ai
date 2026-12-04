@@ -1,0 +1,8 @@
+# Optional RAG layer (srotaai/rag). Core app does not need these.
+langchain-core>=0.3
+langchain-chroma>=0.2
+chromadb>=0.5
+# Optional: better embeddings / generated answers
+# langchain-huggingface
+# sentence-transformers
+# langchain-openai

@@ -32,6 +32,22 @@ flowchart LR
     UI -.-> AUD
 ```
 
+### Retrieval-augmented Q&A (optional)
+
+`srotaai/rag/` adds a LangChain (LCEL) RAG layer over the ingested reports: chunk → embed → **Chroma** vector store → retriever → grounded prompt → answer with `[record_id]` citations. It is optional and the core app never imports it.
+
+```bash
+pip install -r requirements-rag.txt
+python -m srotaai.rag index --db srotaai_seed.db          # build the vector index
+python -m srotaai.rag ask "Are there reports of rash with hydroxychloroquine?" --db srotaai_seed.db
+python -m srotaai.rag eval --db srotaai_seed.db           # Hit@k / MRR vs random baseline
+curl "localhost:8000/api/ask?q=headache+with+metformin"   # same thing over HTTP
+```
+
+- **Embeddings** (`SROTAAI_EMBEDDINGS`): `local` (default, sentence-transformers all-MiniLM-L6-v2, no API key), `openai`, or `hashing` (deterministic, dependency-free; used in tests/CI).
+- **LLM**: none by default, so answers are *extractive* (closest reports, no generation). Set `SROTAAI_RAG_LLM=openai` + `OPENAI_API_KEY` for generated answers. The prompt restricts answers to retrieved reports, forces citations, and forbids causal claims and medical advice.
+- **Evaluation caveat**: `eval` builds synthetic queries from NER drug/event co-occurrence, so it is a regression/comparison tool, not human-labelled ground truth.
+
 A **project** (YAML or the onboarding UI) bundles keywords, sources and per-source latency. New sources need no code: add a block to the project, or point the `html_stealth` connector at any URL.
 
 ---
@@ -156,6 +172,8 @@ deployment directory.
 pip install -r requirements-dev.txt
 pytest -q
 ```
+
+RAG tests: `pip install -r requirements-rag.txt && pytest tests/test_rag.py` (skipped automatically when the extras are absent).
 
 CI runs the suite on Python 3.11 and 3.12 and verifies the audit chain of the committed seed DB (`python -m srotaai.audit srotaai_seed.db`).
 
